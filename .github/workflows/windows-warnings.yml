@@ -1,0 +1,67 @@
+name: Windows warning checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-warnings:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    name: ${{ matrix.configuration }} Any CPU warnings
+    env:
+      BUILD_CONFIGURATION: ${{ matrix.configuration }}
+      DOTNET_CLI_UI_LANGUAGE: en-US
+      VSLANG: '1033'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Test the warning checker
+        shell: pwsh
+        run: ./scripts/Test-WindowsWarnings.ps1
+
+      - name: Restore, audit and rebuild the current revision
+        shell: pwsh
+        run: ./scripts/Build-WindowsWarnings.ps1 -Configuration $env:BUILD_CONFIGURATION -LogDirectory "$env:RUNNER_TEMP/windows-warnings/current"
+
+      - name: Check NuGet advisories
+        shell: pwsh
+        run: ./scripts/Check-WindowsWarnings.ps1 Restore "$env:RUNNER_TEMP/windows-warnings/current/restore.log"
+
+      - name: Build the comparison revision
+        shell: pwsh
+        run: |
+          # The first parent of a PR merge commit is the target branch tip.
+          $base = Join-Path $env:RUNNER_TEMP 'warning-base'
+          git worktree add --detach $base HEAD^1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/Build-WindowsWarnings.ps1 -Configuration $env:BUILD_CONFIGURATION `
+            -LogDirectory "$env:RUNNER_TEMP/windows-warnings/base" -BaseRoot $base
+
+      - name: Check new build warnings
+        shell: pwsh
+        run: |
+          ./scripts/Check-WindowsWarnings.ps1 $env:BUILD_CONFIGURATION `
+            "$env:RUNNER_TEMP/windows-warnings/current/build.log" `
+            -BaseLogPath "$env:RUNNER_TEMP/windows-warnings/base/build.log" `
+            -BaseRepoRoot "$env:RUNNER_TEMP/warning-base"
+
+      - name: Upload build and restore logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-warnings-${{ matrix.configuration }}
+          path: ${{ runner.temp }}/windows-warnings/

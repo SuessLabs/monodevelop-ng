@@ -12,16 +12,12 @@
     </Property>
     <Launch Condition='Installed OR NETFRAMEWORKRELEASE &gt;= "#461808"'
             Message="MonoDevelop requires .NET Framework 4.7.2 or later." />
-    <Property Id="GTKSHARPFOLDER">
-      <RegistrySearch Id="XamarinGtk" Root="HKLM" Key="SOFTWARE\Xamarin\GtkSharp\InstallFolder" Type="directory" />
-      <RegistrySearch Id="NovellGtk" Root="HKLM" Key="SOFTWARE\Novell\GtkSharp\InstallFolder" Type="directory" />
-    </Property>
-    <Launch Condition="Installed OR GTKSHARPFOLDER" Message="Install GTK# 2.12 for Windows (x86) before installing MonoDevelop." />
-
     <StandardDirectory Id="ProgramMenuFolder" />
-    <StandardDirectory Id="ProgramFilesFolder">
+    <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="MonoDevelop">
-        <Directory Id="BinFolder" Name="bin" />
+        <Directory Id="BinFolder" Name="bin">
+          <Directory Id="GtkFolder" Name="gtk3" />
+        </Directory>
         <Directory Id="AddInsFolder" Name="AddIns" />
         <Directory Id="DataFolder" Name="data" />
       </Directory>
@@ -35,7 +31,7 @@
         </File>
         <RegistryKey Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\MonoDevelop.exe">
           <RegistryValue Type="string" Value="[#MonoDevelopExe]" />
-          <RegistryValue Type="string" Name="Path" Value="[GTKSHARPFOLDER]bin" />
+          <RegistryValue Type="string" Name="Path" Value="[BinFolder]gtk3" />
         </RegistryKey>
         <RegistryValue Root="HKLM" Key="Software\Classes\MonoDevelop.File\shell\open\command"
                        Type="string" Value="&quot;[#MonoDevelopExe]&quot; &quot;%1&quot;" />
@@ -59,8 +55,12 @@
     <ComponentGroup Id="Runtime">
       <Files Directory="BinFolder" Include="$(var.BuildRoot)\bin\**">
         <Exclude Files="$(var.BuildRoot)\bin\MonoDevelop.exe" />
+        <?ifdef ExcludeLocalGtk?>
+          <Exclude Files="$(var.BuildRoot)\bin\gtk3\**" />
+        <?endif?>
         <Exclude Files="$(var.BuildRoot)\bin\**\*.pdb" />
       </Files>
+      <Files Directory="GtkFolder" Include="$(var.GtkRoot)\**" />
       <Files Directory="AddInsFolder" Include="$(var.BuildRoot)\AddIns\**">
         <Exclude Files="$(var.BuildRoot)\AddIns\**\*.pdb" />
       </Files>

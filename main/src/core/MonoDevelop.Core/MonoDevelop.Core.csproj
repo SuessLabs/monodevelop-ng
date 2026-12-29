@@ -93,6 +93,7 @@
     <PackageReference Include="System.Collections.Immutable" Version="$(NuGetVersionImmutableCollections)" PrivateAssets="runtime" Condition="'$(OS)' == 'Windows_NT'" />
 <!--    <PackageReference Include="Microsoft.VisualStudio.Composition" Version="$(NuGetVersionVSComposition)" ExcludeAssets="all" />-->
     <PackageReference Include="Microsoft.VisualStudio.Composition" Version="$(NuGetVersionVSComposition)" PrivateAssets="runtime" />
+    <PackageReference Include="Microsoft.VisualStudio.Composition.NetFxAttributes" Version="15.8.112" PrivateAssets="runtime" Condition="'$(OS)' != 'Windows_NT'" />
     <!-- Need the net45 version, see https://github.com/mono/mono/issues/12461 -->
     <!-- should be fixed in https://github.com/mono/mono/commit/98bfa5d904da2b49083d464345fc32064b7f9205 -->
 <!--    <Reference Include="$(NuGetPackageRoot)microsoft.visualstudio.composition/$(NuGetVersionVSComposition)/lib/net45/Microsoft.VisualStudio.Composition.dll">-->
@@ -103,7 +104,9 @@
     <PackageReference Include="MonoDevelopDev.Analyzers" Version="$(NuGetVersionMonoDevelopAnalyzers)" />
     <PackageReference Include="Newtonsoft.Json" Version="$(NuGetVersionNewtonsoftJson)" PrivateAssets="runtime" />
     <PackageReference Include="SharpZipLib" Version="1.4.2" PrivateAssets="runtime" />
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.7" PrivateAssets="runtime,build" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" PrivateAssets="runtime,build" />
+    <!-- Override the older MessagePack dependency selected by StreamJsonRpc. -->
+    <PackageReference Include="MessagePack" Version="2.5.315" PrivateAssets="runtime" />
     <PackageReference Include="StreamJsonRpc" Version="2.13.33" PrivateAssets="runtime" />
     <PackageReference Include="System.ValueTuple" Version="4.5.0" PrivateAssets="runtime" />
     <!-- remove this as it conflicts with the one in mscorlib. mono bug? -->
@@ -117,7 +120,7 @@
     <IncludeCopyLocal Include="ICSharpCode.Decompiler.dll" />
     <IncludeCopyLocal Include="ICSharpCode.SharpZipLib.dll" />
     <IncludeCopyLocal Include="Microsoft.Build.Locator.dll" />
-    <IncludeCopyLocal Include="Microsoft.Bcl.AsyncInterfaces.dll" Condition="'$(OS)' == 'Windows_NT'" />
+    <IncludeCopyLocal Include="Microsoft.Bcl.AsyncInterfaces.dll" />
     <IncludeCopyLocal Include="Microsoft.ServiceHub.Framework.dll" Condition="'$(OS)' == 'Windows_NT'" />
     <IncludeCopyLocal Include="Microsoft.ServiceHub.Resources.dll" Condition="'$(OS)' == 'Windows_NT'" />
     <IncludeCopyLocal Include="Microsoft.VisualStudio.RpcContracts.dll" Condition="'$(OS)' == 'Windows_NT'" />

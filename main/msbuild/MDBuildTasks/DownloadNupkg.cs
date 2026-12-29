@@ -26,88 +26,92 @@ using System.Text;
 
 namespace MDBuildTasks
 {
-	public class DownloadNupkg : ToolTask
-	{
-		[Required]
-		public ITaskItem[] Packages { get; set; }
+  public class DownloadNupkg : ToolTask
+  {
+    [Required]
+    public ITaskItem[] Packages { get; set; }
 
-		[Required]
-		public string PackagesDirectory { get; set; }
+    [Required]
+    public string PackagesDirectory { get; set; }
 
-		[Required]
-		public string StampFile { get; set; }
+    [Required]
+    public string StampFile { get; set; }
 
-		[Required]
-		public string PackagesConfigFile { get; set; }
+    [Required]
+    public string PackagesConfigFile { get; set; }
 
-		protected override string ToolName => "nuget";
+    public string PackageSource { get; set; }
 
-		protected override string GenerateFullPathToTool () => ToolExe;
+    protected override string ToolName => "nuget";
 
-		protected override string GenerateCommandLineCommands ()
-		{
-			var builder = new StringBuilder ();
-			void AppendSpace ()
-			{
-				if (builder.Length > 0 && builder[builder.Length - 1] != ' ') {
-					builder.Append (' ');
-				}
-			}
-			void Append(string text)
-			{
-				AppendSpace ();
-				builder.Append (text);
-			}
-			void AppendQuoted (string text)
-			{
-				AppendSpace ();
-				builder.Append ('"');
-				builder.Append (text.Replace ("\"", "\\\"").TrimEnd ('\\'));
-				builder.Append ('"');
-			}
+    protected override string GenerateFullPathToTool () => ToolExe;
 
-			Append ("restore");
+    protected override string GenerateCommandLineCommands ()
+    {
+      var builder = new StringBuilder ();
+      void AppendSpace ()
+      {
+        if (builder.Length > 0 && builder[builder.Length - 1] != ' ') {
+          builder.Append (' ');
+        }
+      }
+      void Append(string text)
+      {
+        AppendSpace ();
+        builder.Append (text);
+      }
+      void AppendQuoted (string text)
+      {
+        AppendSpace ();
+        builder.Append ('"');
+        builder.Append (text.Replace ("\"", "\\\"").TrimEnd ('\\'));
+        builder.Append ('"');
+      }
 
-			AppendQuoted (PackagesConfigFile);
+      Append ("restore");
 
-			Append ("-PackagesDirectory");
-			AppendQuoted (PackagesDirectory);
+      AppendQuoted (PackagesConfigFile);
 
-			//Append ("-PackageSaveMode");
-			//Append ("nuspec;nupkg");
+      Append ("-PackagesDirectory");
+      AppendQuoted (PackagesDirectory);
 
-			return builder.ToString ();
-		}
+      if (!string.IsNullOrEmpty (PackageSource)) {
+        Append ("-Source");
+        AppendQuoted (PackageSource);
+      }
 
-		public override bool Execute ()
-		{
-			Directory.CreateDirectory (Path.GetDirectoryName (PackagesConfigFile));
+      return builder.ToString ();
+    }
 
-			using (var f = File.CreateText (PackagesConfigFile)) {
-				f.WriteLine ("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
-				f.WriteLine ("<packages>");
-				foreach (var package in Packages) {
-					var version = package.GetMetadata ("Version");
-					if (string.IsNullOrEmpty (version)) {
-						Log.LogError ($"Package {package.ItemSpec} has no version");
-					}
-					f.WriteLine ($"<package id=\"{package.ItemSpec}\" version=\"{version}\" />");
-				}
-				f.WriteLine ("</packages>");
-			}
+    public override bool Execute ()
+    {
+      Directory.CreateDirectory (Path.GetDirectoryName (PackagesConfigFile));
 
-			var success = base.Execute ();
+      using (var f = File.CreateText (PackagesConfigFile)) {
+        f.WriteLine ("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+        f.WriteLine ("<packages>");
+        foreach (var package in Packages) {
+          var version = package.GetMetadata ("Version");
+          if (string.IsNullOrEmpty (version)) {
+            Log.LogError ($"Package {package.ItemSpec} has no version");
+          }
+          f.WriteLine ($"<package id=\"{package.ItemSpec}\" version=\"{version}\" />");
+        }
+        f.WriteLine ("</packages>");
+      }
 
-			if (success && !string.IsNullOrEmpty (StampFile)) {
-				Directory.CreateDirectory (Path.GetDirectoryName (StampFile));
-				File.WriteAllText (StampFile, "");
-			} else {
-				if (File.Exists (StampFile)) {
-					File.Delete (StampFile);
-				}
-			}
+      var success = base.Execute ();
 
-			return success;
-		}
-	}
+      if (success && !string.IsNullOrEmpty (StampFile)) {
+        Directory.CreateDirectory (Path.GetDirectoryName (StampFile));
+        File.WriteAllText (StampFile, "");
+      } else {
+        if (File.Exists (StampFile)) {
+          File.Delete (StampFile);
+        }
+      }
+
+      return success;
+    }
+  }
 }

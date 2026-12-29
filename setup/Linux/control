@@ -1,0 +1,11 @@
+Package: monodevelop-ng
+Version: @VERSION@
+Architecture: amd64
+Section: devel
+Priority: optional
+Maintainer: SuessLabs <SuessLabs@users.noreply.github.com>
+Homepage: https://github.com/SuessLabs/monodevelop-ng
+Depends: mono-complete (>= 6.12), msbuild, libgtk-3-0, libgl1, libsqlite3-0, shared-mime-info
+Conflicts: monodevelop
+Description: MonoDevelop NG integrated development environment
+ A GTK 3 development environment for editing, building and debugging projects.

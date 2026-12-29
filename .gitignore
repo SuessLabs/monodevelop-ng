@@ -289,5 +289,10 @@ main/.idea/
 #dotnet Version
 global.json
 
+/artifacts/
+
+# Local warning comparisons
+/scripts/warning-baselines/*.json
+
 #crash logs
 *mono_crash.*.json

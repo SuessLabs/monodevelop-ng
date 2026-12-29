@@ -1,21 +1,37 @@
 <Project Sdk="WixToolset.Sdk/5.0.2">
   <PropertyGroup>
-    <InstallerPlatform>x86</InstallerPlatform>
+    <InstallerPlatform>x64</InstallerPlatform>
     <OutputName>MonoDevelop</OutputName>
     <BuildRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\main\build'))</BuildRoot>
-    <DefineConstants>$(DefineConstants);BuildRoot=$(BuildRoot)</DefineConstants>
+    <GtkRoot>$(MSBuildThisFileDirectory)obj\gtk3</GtkRoot>
+    <GtkArchive Condition="'$(GtkArchive)' == ''">$(LocalAppData)\Gtk\3.24.24\gtk.zip</GtkArchive>
+    <DefineConstants>$(DefineConstants);BuildRoot=$(BuildRoot);GtkRoot=$(GtkRoot)</DefineConstants>
+    <DefineConstants Condition="Exists('$(BuildRoot)\bin\gtk3')">$(DefineConstants);ExcludeLocalGtk=1</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
   </ItemGroup>
-  <Target Name="CheckPayload" BeforeTargets="CoreCompile">
+  <Target Name="PrepareGtkRuntime">
+    <PropertyGroup Condition="!Exists('$(GtkArchive)')">
+      <GtkArchive>$(MSBuildThisFileDirectory)obj\gtk-3.24.24.zip</GtkArchive>
+    </PropertyGroup>
+    <DownloadFile Condition="!Exists('$(GtkArchive)')"
+      SourceUrl="https://raw.githubusercontent.com/GtkSharp/Dependencies/1adb2d41aa9ad8d3116793560f7a1a1c649218b8/gtk-3.24.24.zip"
+      DestinationFolder="$(MSBuildThisFileDirectory)obj" DestinationFileName="gtk-3.24.24.zip" />
+    <VerifyFileHash File="$(GtkArchive)" Algorithm="SHA256"
+      Hash="02F5E85E66A0390464E7147C85E7DF57D950DE0E1CD307B052485AF423E56F89" />
+    <Unzip SourceFiles="$(GtkArchive)" DestinationFolder="$(GtkRoot)" />
+    <Error Condition="!Exists('$(GtkRoot)\libgtk-3-0.dll')" Text="Missing GTK 3 runtime" />
+  </Target>
+  <Target Name="CheckPayload" BeforeTargets="CoreCompile" DependsOnTargets="PrepareGtkRuntime">
     <ItemGroup>
-      <Required Include="bin\MonoDevelop.exe;bin\MonoDevelop.exe.config;bin\MonoDevelop.exe.addins;bin\MonoDevelop.Core.dll;bin\MonoDevelop.Ide.dll;AddIns;data" />
+      <Required Include="bin\MonoDevelop.exe;bin\MonoDevelop.exe.config;bin\MonoDevelop.exe.addins;bin\MonoDevelop.Core.dll;bin\MonoDevelop.Ide.dll;bin\GtkSharp.dll;bin\Mono.Posix.dll;bin\monodoc\monodoc.dll;AddIns;data" />
+      <Payload Include="$(GtkRoot)\**\*" />
       <Payload Include="$(BuildRoot)\bin\**\*;$(BuildRoot)\AddIns\**\*;$(BuildRoot)\data\**\*"
                Exclude="$(BuildRoot)\**\*.pdb" />
     </ItemGroup>
     <Error Condition="!Exists('$(BuildRoot)\%(Required.Identity)')"
-           Text="Missing $(BuildRoot)\%(Required.Identity). Build Main.sln for Windows before packaging." />
+           Text="Missing $(BuildRoot)\%(Required.Identity). Build MonoDevelop.sln for Windows before packaging." />
     <!-- WiX tracks previously bound files. Track new and removed files as well. -->
     <WriteLinesToFile File="$(IntermediateOutputPath)payload.txt" Lines="@(Payload)"
                       Overwrite="true" WriteOnlyWhenDifferent="true" />

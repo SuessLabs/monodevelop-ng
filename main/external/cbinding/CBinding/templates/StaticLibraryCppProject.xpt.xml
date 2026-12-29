@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<Template
+  originator   = "Marcos David Marin Amador"
+  created    = "08/16/2007"
+  lastModified = "08/16/2007">
+
+  <!-- Template Header -->
+  <TemplateConfiguration>
+    <_Name>Static Library</_Name>
+    <Category>other/misc/c</Category>
+    <Icon>md-project-library</Icon>
+    <Image id="md-library-project" />
+    <LanguageName>C++</LanguageName>
+    <_Description>Creates simple static library C++ project.</_Description>
+    <DefaultFilename>StaticLibraryCppProject</DefaultFilename>
+    <GroupId>md-static-library-project</GroupId>
+  </TemplateConfiguration>
+
+  <!-- Template Content -->
+  <Combine name = "${ProjectName}" directory = ".">
+    <Project name = "${ProjectName}" directory = "." type = "C/C++">
+      <Options
+        LanguageName = "C++"
+        Target = "Library"
+        PauseConsoleOutput = "True"
+        CompilerArgs = ""
+        LinkerArgs = ""/>
+
+      <Files>
+        <File name = "main.hpp" AddStandardHeader="True"><![CDATA[
+#ifndef __MAIN_H__
+#define __MAIN_H__
+
+// Add function prototypes here
+
+#endif
+]]></File>
+        <File name = "main.cpp" AddStandardHeader="True"><![CDATA[#include "main.hpp"
+
+// Add function definitions here
+]]></File>
+        <File name = "CMakeLists.txt"><![CDATA[cmake_minimum_required (VERSION 3.0)
+project (${ProjectName} CXX)
+
+add_library (${ProjectName} STATIC main.cpp)
+include_directories ("${PROJECT_SOURCE_DIR}")]]></File>
+      </Files>
+    </Project>
+  </Combine>
+</Template>

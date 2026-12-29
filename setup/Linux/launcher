@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -e
+prefix=$(dirname "$(dirname "$(readlink -f "$0")")")
+bin="$prefix/lib/monodevelop/bin"
+export LD_LIBRARY_PATH="$bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export MONODEVELOP_LOCALE_PATH="$prefix/share/locale"
+export UBUNTU_MENUPROXY=0 LIBOVERLAY_SCROLLBAR=0 OXYGEN_DISABLE_INNER_SHADOWS_HACK=1
+if ! command -v mono >/dev/null; then
+  echo "MonoDevelop needs Mono 6.12, Mono MSBuild and GTK 3." >&2
+  exit 1
+fi
+case "${0##*/}" in
+  mdtool) exe=mdtool ;;
+  *) exe=MonoDevelop ;;
+esac
+exec mono "$bin/$exe.exe" "$@"
