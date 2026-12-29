@@ -10,7 +10,7 @@ function Assert-WarningCheck {
     [string] $Name,
     [string[]] $Warnings,
     [string] $Mode = 'Debug',
-    [hashtable] $Baseline = @{},
+    [string[]] $BaseWarnings = @(),
     [int] $ExpectedExit = 0,
     [int] $WarningCount = $Warnings.Count,
     [string] $ExpectedError
@@ -25,11 +25,20 @@ function Assert-WarningCheck {
     "    $WarningCount Warning(s)"
   )
   Set-Content -LiteralPath $log -Value $lines
-  $baselineFile = Join-Path $directory.FullName "$($Mode.ToLowerInvariant()).json"
-  ConvertTo-Json -InputObject $Baseline -Depth 3 | Set-Content -LiteralPath $baselineFile
+  $arguments = @{}
+  if ($Mode -ne 'Restore') {
+    $arguments.BaseLogPath = Join-Path $directory.FullName 'base.log'
+    $arguments.BaseRepoRoot = 'D:/agent/base'
+    Set-Content -LiteralPath $arguments.BaseLogPath -Value @(
+      'Building solution configuration "Debug|Any CPU".'
+      $BaseWarnings -replace 'agent\\repo', 'agent\base'
+      'Build succeeded.'
+      "    $($BaseWarnings.Count) Warning(s)"
+    )
+  }
   $actualError = ''
   try {
-    $null = & $checker $Mode $log -RepoRoot 'D:/agent/repo' -BaselineDirectory $directory.FullName
+    $null = & $checker $Mode $log -RepoRoot 'D:/agent/repo' @arguments
   } catch {
     if (-not $ExpectedError -or -not $_.Exception.Message.Contains($ExpectedError)) {
       throw
@@ -46,17 +55,18 @@ function Assert-WarningCheck {
 }
 
 try {
+  Assert-WarningCheck 'Clean restore' @() -Mode Restore
   $newWarning = '1:2>D:\agent\repo\main\src\Code.cs(12,3): warning CS0168: Unused variable ' +
     '[D:\agent\repo\main\src\App.csproj]'
   Assert-WarningCheck 'New first-party warning' @($newWarning) -ExpectedExit 1
 
   $movedWarning = 'D:\agent\repo\main\src\Code.cs(80,1): warning CS0168: Unused variable ' +
     '[D:\agent\repo\main\src\App_1x23yz45_wpftmp.csproj]'
-  $digest = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes('Unused variable'))
-  $hash = [Convert]::ToHexString($digest).Substring(0, 16).ToLowerInvariant()
-  $knownBuild = @{ CS0168 = @{ "main/src/app.csproj | main/src/code.cs | $hash" = 1 } }
-  Assert-WarningCheck 'Existing warning with new line and WPF project name' @($movedWarning) -Baseline $knownBuild
-  Assert-WarningCheck 'Increased existing warning' @($movedWarning, $movedWarning) -Baseline $knownBuild -ExpectedExit 1
+  Assert-WarningCheck 'Existing warning with new line and WPF project name' @($movedWarning) -BaseWarnings @($newWarning)
+  Assert-WarningCheck 'Increased existing warning' @($movedWarning, $movedWarning) -BaseWarnings @($newWarning) -ExpectedExit 1
+
+  Assert-WarningCheck 'Removed warning' @() -BaseWarnings @($newWarning)
+  Assert-WarningCheck 'Different warning with same total' @($newWarning.Replace('Unused variable', 'Different message')) -BaseWarnings @($newWarning) -ExpectedExit 1
 
   $vendored = 'D:\agent\repo\main\external\Code.cs(3,1): warning CS0168: Unused variable ' +
     '[D:\agent\repo\main\external\Lib.csproj]'
@@ -69,16 +79,31 @@ try {
   Assert-WarningCheck 'MSBuild conflict details' $assemblyConflict -WarningCount 1
 
   $advisory = "App.csproj : warning NU1903: Package 'Example' 1.0 has a vulnerability, https://example.org/one"
-  $knownAudit = @{ Advisories = @{ 'example | https://example.org/one' = 1 } }
-  Assert-WarningCheck 'Repeated advisory' @($advisory, $advisory) -Mode Restore -Baseline $knownAudit
-  Assert-WarningCheck 'New advisory' @($advisory.Replace('/one', '/two')) -Mode Restore -Baseline $knownAudit -ExpectedExit 1
+  Assert-WarningCheck 'Repeated advisory' @($advisory, $advisory) -Mode Restore -ExpectedExit 1
+  Assert-WarningCheck 'New advisory' @($advisory.Replace('/one', '/two')) -Mode Restore -ExpectedExit 1
   $buildAdvisory = $advisory.Replace('App.csproj', 'D:\agent\repo\main\src\App.csproj')
   Assert-WarningCheck 'Restore advisory repeated during compilation' @($buildAdvisory)
   $feedError = 'NU1900: Feed unavailable'
   Assert-WarningCheck 'Unavailable audit feed' @("NuGet : warning $feedError") -Mode Restore -ExpectedError $feedError
   Assert-WarningCheck 'Incomplete log' @() -WarningCount 1 -ExpectedError 'parsed 0 of 1 warnings'
+
+  foreach ($case in @(
+    @{ Mode = 'Debug'; Error = 'Provide -BaseLogPath' }
+    @{ Mode = 'Debug'; BaseLogPath = $log; Error = 'must be different files' }
+    @{ Mode = 'Restore'; BaseLogPath = $log; Error = 'does not accept a base log' }
+  )) {
+    $expected = $case.Error
+    $case.Remove('Error')
+    try {
+      $null = & $checker @case -LogPath $log
+      throw 'The checker accepted an invalid comparison'
+    } catch {
+      if (!$_.Exception.Message.Contains($expected)) { throw }
+    }
+    $checks++
+  }
 } finally {
-  foreach ($name in 'build.log', 'debug.json', 'restore.json') {
+  foreach ($name in 'build.log', 'base.log') {
     [IO.File]::Delete((Join-Path $directory.FullName $name))
   }
   $directory.Delete()

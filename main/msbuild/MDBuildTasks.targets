@@ -69,10 +69,26 @@
   </Target>
 
   <Target Name="_DownloadNupkgIfNeeded" Inputs="$(MSBuildAllProjects)" Outputs="@(DownloadedNupkg);$(_DownloadNupkgStamp)" >
+    <!-- Use the SDK's TLS stack for network access on Linux CI. The legacy
+         client still extracts packages from the local feed in packages.config layout. -->
+    <PropertyGroup Condition="'$(UseSdkPackageDownloads)' == 'true'">
+      <_DownloadProject>$(IntermediateOutputPath)MDDownloadFiles/download.csproj</_DownloadProject>
+      <DownloadNupkgSource>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)MDDownloadFiles/feed</DownloadNupkgSource>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'$(UseSdkPackageDownloads)' == 'true'"
+      File="$(_DownloadProject)" Overwrite="true"
+      Lines="&lt;Project Sdk=&quot;Microsoft.NET.Sdk&quot;&gt;;
+        &lt;PropertyGroup&gt;&lt;TargetFramework&gt;netstandard2.0&lt;/TargetFramework&gt;&lt;DisableImplicitFrameworkReferences&gt;true&lt;/DisableImplicitFrameworkReferences&gt;&lt;/PropertyGroup&gt;;
+        &lt;ItemGroup&gt;;
+        @(DownloadNupkg->'&lt;PackageDownload Include=&quot;%(Identity)&quot; Version=&quot;[%(Version)]&quot; /&gt;');
+        &lt;/ItemGroup&gt;&lt;/Project&gt;" />
+    <Exec Condition="'$(UseSdkPackageDownloads)' == 'true'"
+      Command="dotnet restore &quot;$(_DownloadProject)&quot; --packages &quot;$(DownloadNupkgSource)&quot; --disable-parallel" />
     <DownloadNupkg
       ToolPath="$(MSBuildThisFileDirectory)\..\external\nuget-binary"
       ToolExe="nuget.exe"
       Packages="@(DownloadNupkg)"
+      PackageSource="$(DownloadNupkgSource)"
       PackagesDirectory="$(DownloadNupkgDirectory)"
       StampFile="$(_DownloadNupkgStamp)"
       PackagesConfigFile="$(_DownloadNupkgPkgCfg)"
