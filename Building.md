@@ -6,16 +6,40 @@ Please note, Ubuntu 20.04 LTS is the perferred environment for buiding from sour
 
 ## Bulding Environment Requirements
 
-### Windows
+### Windows Build
 
 1. Install .NET Framework 4.8
 2. Run, `./main/winbuild.bat`
 
-## Release packages
+## Building Release Packages
 
 Start from a clean checkout. Set the four-part `Version`, active `Label` and preview
 flags in [version.config](version.config) before building. Use separate checkouts
 for Windows and Linux because both write to `main/build`.
+
+### Windows Release
+
+```pwsh
+.\scripts\Build-Release.ps1
+
+## NOTE - Repackage without recompiling IDE
+.\scripts\Build-Release.ps1 -PackageOnly
+```
+
+### Linux Release
+
+```sh
+# Install build dependencies once, as root
+bash setup/Linux/install-build-deps.sh
+
+# Build and package
+bash scripts/build-release.sh
+
+## NOTE - Repackage without recompiling IDE
+bash scripts/build-release.sh --package-only
+```
+
+### Notes
 
 * [Windows x64 MSI](setup/WixSetup/README.md) — run `./scripts/Build-Release.ps1` in Developer PowerShell.
 * [Linux amd64 Debian package and AppImage](setup/Linux/README.md) — run `bash scripts/build-release.sh`.
