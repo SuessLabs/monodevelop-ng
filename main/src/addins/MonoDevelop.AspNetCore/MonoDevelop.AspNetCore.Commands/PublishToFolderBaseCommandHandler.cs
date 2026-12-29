@@ -59,7 +59,7 @@ namespace MonoDevelop.AspNetCore.Commands
       }
     }
 
-    string BuildArgs (PublishCommandItem item)
+    string BuildArgs (PublishCommandItem item, string publishDirectory)
     {
       var args = string.Empty;
       if (item.Project.GetActiveConfiguration () != null)
@@ -68,7 +68,7 @@ namespace MonoDevelop.AspNetCore.Commands
       if (bool.Parse (item.Profile.SelfContained))
         args += $" --self-contained --runtime {item.Profile.RuntimeIdentifier}";
 
-      return $"publish {args} --output {item.Profile.PublishUrl}";
+      return $"publish {args} --output {ProcessArgumentBuilder.Quote (publishDirectory)}";
     }
 
     public async Task Publish (PublishCommandItem item)
@@ -86,10 +86,11 @@ namespace MonoDevelop.AspNetCore.Commands
               return;
             }
             var dotnetPath = DotNetCoreRuntime.FileName;
+            var publishDirectory = Path.GetFullPath (Path.Combine (item.Project.BaseDirectory, item.Profile.PublishUrl));
             progressMonitor.BeginTask ("dotnet publish", 1);
             var process = Runtime.ProcessService.StartConsoleProcess (
               dotnetPath,
-              BuildArgs (item),
+              BuildArgs (item, publishDirectory),
               item.Project.BaseDirectory,
               consoleMonitor.Console);
 
@@ -103,10 +104,12 @@ namespace MonoDevelop.AspNetCore.Commands
                 progressMonitor.ReportError (GettextCatalog.GetString ("dotnet publish returned: {0}", process.ExitCode));
                 LoggingService.LogError ($"Unknown exit code returned from 'dotnet publish --output {item.Profile.PublishUrl}': {process.ExitCode}");
               } else {
-                counterMetadata.SetSuccess ();
-                OpenFolder (item.Profile.PublishUrl);
+                await Task.Run (() => PublishedExecutableArchives.Create (publishDirectory, progressMonitor.CancellationToken),
+                  progressMonitor.CancellationToken);
+                OpenFolder (publishDirectory);
                 if (!item.IsReentrant)
                   item.Project.CreatePublishProfileFile (item.Profile);
+                counterMetadata.SetSuccess ();
               }
             } else {
               counterMetadata.SetUserCancel ();
@@ -114,12 +117,14 @@ namespace MonoDevelop.AspNetCore.Commands
 
             CloseDialog ();
             progressMonitor.EndTask ();
-          } catch (OperationCanceledException) {
-            throw;
+          } catch (OperationCanceledException) when (progressMonitor.CancellationToken.IsCancellationRequested) {
+            counterMetadata.SetUserCancel ();
+            CloseDialog ();
+            progressMonitor.EndTask ();
           } catch (Exception ex) {
             counterMetadata.SetUserFault ();
-            progressMonitor.Log.WriteLine (ex.Message);
-            LoggingService.LogError ("Failed to exexute dotnet publish.", ex);
+            progressMonitor.ReportError (GettextCatalog.GetString ("Failed to publish project to folder."), ex);
+            LoggingService.LogError ("Failed to publish project to folder.", ex);
           }
         }
       }
@@ -127,11 +132,6 @@ namespace MonoDevelop.AspNetCore.Commands
 
     void OpenFolder (string path)
     {
-      if (!Uri.TryCreate (path, UriKind.Absolute, out var pathUri)) {
-        var binBaseUri = new Uri (Path.Combine (project.BaseDirectory));
-        path = Path.Combine (binBaseUri.AbsolutePath, path);
-      }
-
       if (Directory.Exists (path))
         IdeServices.DesktopService.OpenFolder (path);
       else

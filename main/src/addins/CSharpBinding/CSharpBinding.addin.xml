@@ -113,7 +113,8 @@
                 _label = "C# Files"
                 extensions = "*.cs"/>
   </Extension>
-
+  
+  <!-- Project Options: Build > General -->
   <Extension path = "/MonoDevelop/ProjectModel/Gui/ItemOptionPanels/Build/General">
     <Condition id="ProjectTypeId" value="C#">
       <Panel id = "CSharpCompilerOptionsPanel"
@@ -121,7 +122,8 @@
                    class = "MonoDevelop.CSharp.Project.CompilerOptionsPanel"/>
     </Condition>
   </Extension>
-
+  
+  <!-- Options: Build > Compiler -->
   <Extension path = "/MonoDevelop/ProjectModel/Gui/ItemOptionPanels/Build/Compiler">
     <Condition id="ProjectTypeId" value="C#">
       <Panel id = "CSharpCodeGenerationPanel"
@@ -273,7 +275,8 @@
   <Extension path = "/MonoDevelop/Ide/CompletionCharacters">
     <Complete language="C#" commitOnSpace="True" commitChars="{}[]().,:;+-*/%&amp;|^!~=&lt;&gt;?@#'&quot;\"/>
   </Extension>
-
+  
+  <!-- Register with Editor's Context Menu -->
   <Extension path = "/MonoDevelop/SourceEditor2/ContextMenu/Editor">
     <Condition id="FileType" mimeTypes="text/x-csharp">
       <ItemSet id = "MonoDevelop.Refactoring.RefactoryCommands.QuickFixMenu" _label = "Quick Fix" autohide = "true" insertafter="MonoDevelop.SourceEditor.SourceEditorCommands.MarkerOperations" insertbefore="MonoDevelop.Debugger.DebugCommands.ExpressionEvaluator">

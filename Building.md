@@ -17,6 +17,23 @@ See, setup's [README.md](setup/WixSetup/README.md) for more info.
 
 * Windows: `dotnet build setup/WixSetup/WixSetup.wixproj -c Release`
 
+## Windows warning checks
+
+The [Windows warning workflow](.github/workflows/windows-warnings.yml) rebuilds `Debug | Any CPU` and `Release | Any CPU` with Visual Studio MSBuild. It publishes a text log and a binary log for each rebuild and NuGet restore. The CI rebuild skips installation of native GTK because it checks compilation.
+
+* First-party build diagnostics from the solution and its projects under `main` are checked against the respective [Debug](scripts/warning-baselines/debug.json) and [Release](scripts/warning-baselines/release.json) baselines. Each entry tracks a code, project, source file, message hash, and occurrence count. Line numbers and randomized WPF project suffixes are excluded from the identity. Warnings from vendored projects under `main/external` and repeated NuGet advisories appear in the build logs and warning totals.
+* The separate [NuGet audit baseline](scripts/warning-baselines/restore.json) tracks distinct package and advisory URL pairs. Restore audits direct and transitive NuGet dependencies for both configurations. A new advisory or an unavailable advisory feed fails the check. The F# Paket restore runs separately to prepare build inputs.
+
+To check existing logs locally, use PowerShell 7.2 or later and full MSBuild text logs with `Verbosity=normal` and the summary enabled.
+
+```powershell
+./scripts/Check-WindowsWarnings.ps1 Debug path/to/debug-build.log
+./scripts/Check-WindowsWarnings.ps1 Release path/to/release-build.log
+./scripts/Check-WindowsWarnings.ps1 Restore path/to/restore.log
+```
+
+Use `-RepoRoot` and `-NuGetRoot` if the logs came from a different checkout or package cache. After fixing warnings, rerun the corresponding build or restore and review the baseline diff produced by adding `-Update`. To update the shared restore baseline, pass both configuration logs as `-LogPath @('debug-restore.log', 'release-restore.log')`. Compiler upgrades or newly published advisories can produce new diagnostics even when application code is unchanged.
+
 ## OLD Build Environment Requirements
 
 The following steps are for Ubuntu, other distros may require different URLs.
