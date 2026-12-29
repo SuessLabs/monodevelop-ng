@@ -2,6 +2,26 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $(uname -sm) == 'Linux x86_64' ]] || { echo 'Build on x86-64 Linux.' >&2; exit 1; }
+
+if [[ $(. /etc/os-release; echo "$ID:$VERSION_ID") == ubuntu:26.04 ]]; then
+  if ! command -v podman >/dev/null; then
+    echo 'Ubuntu 26.04 requires Podman. Run sudo bash setup/Linux/install-build-deps.sh first.' >&2
+    exit 1
+  fi
+  if (( EUID == 0 )); then
+    echo 'Run bash scripts/build-release.sh without sudo.' >&2
+    exit 1
+  fi
+  if [[ $PWD == /mnt/[a-z]/* ]]; then
+    echo 'Use a separate Linux checkout to avoid overwriting your Windows build. Run:' >&2
+    echo 'git clone --no-hardlinks . ~/MonoDevelop-linux && cd ~/MonoDevelop-linux' >&2
+    exit 1
+  fi
+  image=localhost/monodevelop-build:focal
+  podman build -t "$image" -f setup/Linux/Containerfile setup/Linux
+  exec podman run --rm -v "$PWD:/src" -w /src "$image" bash scripts/build-release.sh "$@"
+fi
+
 version=$(sed -n 's/^Version=//p' version.config | tr -d '\r')
 [[ $version =~ ^[0-9]+(\.[0-9]+){3}$ ]] || { echo 'Expected a four-part Version in version.config' >&2; exit 1; }
 root=$PWD

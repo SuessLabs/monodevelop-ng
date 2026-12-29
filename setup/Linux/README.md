@@ -6,6 +6,19 @@ with Mono 6.12, Mono MSBuild 16.10 and .NET SDK 6.0.428.
 
 ## Build
 
+On Ubuntu 26.04 (including WSL), use a separate checkout under your Linux home
+directory. Run the following from that checkout:
+
+```bash
+sudo bash setup/Linux/install-build-deps.sh
+bash scripts/build-release.sh
+```
+
+The first command installs Podman and its supporting tools. The second builds
+a cached Ubuntu 20.04 image with the legacy Mono toolchain and runs the build
+inside it. Run the build without sudo. The container writes into your checkout,
+including `artifacts/linux`. Windows-mounted checkouts are rejected on this path.
+
 In a disposable Ubuntu 20.04 container, run the dependency script as root. It configures
 Microsoft and Mono package sources and installs the build and verification tools.
 Then run the release script from the repository root.
