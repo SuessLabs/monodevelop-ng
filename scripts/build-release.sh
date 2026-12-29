@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $(uname -sm) == 'Linux x86_64' ]] || { echo 'Build on x86-64 Linux.' >&2; exit 1; }
+version=$(sed -n 's/^Version=//p' version.config | tr -d '\r')
+[[ $version =~ ^[0-9]+(\.[0-9]+){3}$ ]] || { echo 'Expected a four-part Version in version.config' >&2; exit 1; }
+root=$PWD
+out="$PWD/artifacts/linux"
+mkdir -p "$out"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+case "${1-}" in
+  '')
+    export UseSdkPackageDownloads=true
+    ./configure --profile=gnome --enable-release --prefix=/usr
+    make ;;
+  --package-only) ;;
+  *) echo "Usage: $0 [--package-only]" >&2; exit 2 ;;
+esac
+grep -qx 'PROFILE_NAME = ReleaseGnome' main/Makefile
+for file in bin/MonoDevelop.exe bin/MonoDevelop.exe.config bin/mdtool.exe bin/MonoDevelop.Core.dll bin/GtkSharp.dll AddIns data locale; do
+  [[ -e main/build/$file ]] || { echo "Missing main/build/$file" >&2; exit 1; }
+done
+compiled=$(monodis --assembly main/build/bin/MonoDevelop.exe | awk '/^Version:/ {print $2}')
+[[ $compiled == "$version" ]] || {
+  echo 'The compiled version does not match version.config.' >&2
+  exit 1
+}
+
+# Stage only the IDE payload. The build tree also contains tests and tools.
+app="$tmp/AppDir"
+usr="$app/usr"
+lib="$usr/lib/monodevelop"
+mkdir -p "$lib" "$usr/bin" "$usr/share"
+cp -a main/build/{bin,AddIns,data} "$lib/"
+find "$lib" -type f \( -iname '*.pdb' -o -iname '*.mdb' \) -delete
+cp -a main/build/locale "$usr/share/"
+for cmd in monodevelop mdtool; do
+  install -m755 setup/Linux/launcher "$usr/bin/$cmd"
+done
+mkdir -p "$usr/share/applications"
+sed '/^Encoding=/d' main/monodevelop.desktop > "$usr/share/applications/monodevelop.desktop"
+install -Dm644 main/monodevelop.xml "$usr/share/mime/packages/monodevelop.xml"
+install -Dm644 main/monodevelop.appdata.xml "$usr/share/metainfo/monodevelop.appdata.xml"
+install -Dm644 main/COPYING "$usr/share/doc/monodevelop-ng/copyright"
+for size in 16 22 24 32 48 64 128 256 512; do
+  install -Dm644 "main/theme-icons/GNOME/monodevelop-$size.png" "$usr/share/icons/hicolor/${size}x$size/apps/monodevelop.png"
+done
+desktop-file-validate "$usr/share/applications/monodevelop.desktop"
+
+deb="monodevelop-ng_${version}_amd64.deb"
+image="MonoDevelop-NG-$version-Linux-x86_64.AppImage"
+mkdir "$app/DEBIAN"
+sed "s/@VERSION@/$version/" setup/Linux/control > "$app/DEBIAN/control"
+dpkg-deb --root-owner-group -Zxz -z3 --build "$app" "$tmp/$deb"
+mv "$app/DEBIAN" "$tmp/control"
+dpkg-deb --extract "$tmp/$deb" "$tmp/extracted"
+diff -qr "$app/usr" "$tmp/extracted/usr"
+
+# Type 2 AppImage with a pinned, static x86-64 runtime and SquashFS payload.
+install -m755 setup/Linux/AppRun "$app/AppRun"
+sed '/^TryExec=/d' "$usr/share/applications/monodevelop.desktop" > "$app/monodevelop.desktop"
+cp "$usr/share/icons/hicolor/256x256/apps/monodevelop.png" "$app/monodevelop.png"
+ln -s monodevelop.png "$app/.DirIcon"
+curl --fail --location --retry 3 --silent --show-error \
+  https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 -o "$tmp/runtime"
+(
+  cd "$tmp"
+  echo '2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  runtime' | sha256sum -c -
+  mksquashfs AppDir payload -noappend -all-root -comp gzip -processors 2 -no-progress
+  cat runtime payload > "$image"
+  chmod 755 "$image"
+  "./$image" --appimage-extract > /dev/null
+  diff -qr AppDir squashfs-root
+  for launcher in extracted/usr/bin/monodevelop squashfs-root/AppRun; do
+    HOME="$tmp" timeout 60s xvfb-run -a "$launcher" --help > help.log || { cat help.log; exit 1; }
+    grep -F 'Options:' help.log || { cat help.log; exit 1; }
+    timeout -k 5s 75s xvfb-run -a bash "$root/setup/Linux/test-workbench.sh" "$launcher"
+  done
+)
+mv "$tmp/$deb" "$tmp/$image" "$out/"
+(cd "$out" && sha256sum "$deb" "$image" > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)

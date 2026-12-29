@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)]
-  [ValidateSet('Debug', 'Release')]
+  [ValidateSet('Debug', 'Release', 'ReleaseWin32')]
   [string] $Configuration,
   [Parameter(Mandatory)]
   [string] $LogDirectory,

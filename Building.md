@@ -11,11 +11,21 @@ Please note, Ubuntu 20.04 LTS is the perferred environment for buiding from sour
 1. Install .NET Framework 4.8
 2. Run, `./main/winbuild.bat`
 
-### Creating the Installer
+## Release packages
 
-See, setup's [README.md](setup/WixSetup/README.md) for more info.
+Start from a clean checkout. Set the four-part `Version`, active `Label` and preview
+flags in [version.config](version.config) before building. Use separate checkouts
+for Windows and Linux because both write to `main/build`.
 
-* Windows: `dotnet build setup/WixSetup/WixSetup.wixproj -c Release`
+* [Windows x64 MSI](setup/WixSetup/README.md) — run `./scripts/Build-Release.ps1` in Developer PowerShell.
+* [Linux amd64 Debian package and AppImage](setup/Linux/README.md) — run `bash scripts/build-release.sh`.
+
+[Release packages](.github/workflows/release.yml) can be run manually to build and
+upload workflow artifacts without creating a release. Pushing a tag matching the
+configured version, such as `v9.0.1.15`, builds both platforms and creates a **draft**
+GitHub release after checking the package hashes. The hosted MSI is unsigned.
+Review the draft before publishing. If replacing an asset with a signed file,
+regenerate and replace the checksum manifest as well.
 
 ## Windows warning checks
 
