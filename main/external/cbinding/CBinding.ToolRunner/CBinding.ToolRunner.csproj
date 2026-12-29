@@ -1,0 +1,15 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="15.0">
+  <Import Project="..\..\..\MonoDevelop.props" />
+  <PropertyGroup>
+    <ProjectGuid>{BBEC15CD-5A78-4F1D-A995-5BE7D6F5BA56}</ProjectGuid>
+    <AssemblyName>CBinding.ToolRunner</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworkVersion>$(MDFrameworkVersion)</TargetFrameworkVersion>
+    <OutputPath>..\..\..\build\AddIns\CBinding</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+</Project>

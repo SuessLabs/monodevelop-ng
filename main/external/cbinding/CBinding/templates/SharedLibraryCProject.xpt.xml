@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<Template
+  originator   = "Marcos David Marin Amador"
+  created    = "08/16/2007"
+  lastModified = "08/16/2007">
+
+  <!-- Template Header -->
+  <TemplateConfiguration>
+    <_Name>Shared Library</_Name>
+    <Category>other/misc/c</Category>
+    <Icon>md-project-library</Icon>
+    <Image id="md-library-project" />
+    <LanguageName>C</LanguageName>
+    <_Description>Creates simple shared library C project.</_Description>
+    <DefaultFilename>SharedLibraryCProject</DefaultFilename>
+    <GroupId>md-shared-library-project</GroupId>
+  </TemplateConfiguration>
+
+  <!-- Template Content -->
+  <Combine name = "${ProjectName}" directory = ".">
+    <Project name = "${ProjectName}" directory = "." type = "C/C++">
+      <Options
+        LanguageName = "C"
+        Target = "Module"
+        PauseConsoleOutput = "True"
+        CompilerArgs = ""
+        LinkerArgs = ""/>
+
+      <Files>
+        <File name = "main.h" AddStandardHeader="True"><![CDATA[
+#ifndef __MAIN_H__
+#define __MAIN_H__
+
+/* Add function prototypes here */
+
+#endif
+]]></File>
+        <File name = "main.c"><![CDATA[#include "main.h"
+
+/* Add function definitions here */
+]]></File>
+        <File name = "CMakeLists.txt"><![CDATA[cmake_minimum_required (VERSION 3.0)
+project (${ProjectName} C)
+
+add_library (${ProjectName} SHARED main.c)
+include_directories ("${PROJECT_SOURCE_DIR}")]]></File>
+      </Files>
+    </Project>
+  </Combine>
+</Template>

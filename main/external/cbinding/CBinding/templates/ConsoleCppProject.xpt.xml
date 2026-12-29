@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<Template
+  originator   = "Marcos David Marin Amador"
+  created    = "08/16/2007"
+  lastModified = "08/16/2007">
+
+  <!-- Template Header -->
+  <TemplateConfiguration>
+    <_Name>Console Project</_Name>
+    <Category>other/misc/c</Category>
+    <Icon>md-project-console</Icon>
+    <Image id="md-console-project" />
+    <LanguageName>C++</LanguageName>
+    <_Description>Creates simple Hello World C++ project.</_Description>
+    <DefaultFilename>ConsoleCppProject</DefaultFilename>
+    <GroupId>md-project-console</GroupId>
+  </TemplateConfiguration>
+
+  <!-- Template Content -->
+  <Combine name = "${ProjectName}" directory = ".">
+    <Project name = "${ProjectName}" directory = "." type = "C/C++">
+      <Options
+        LanguageName = "C++"
+        Target = "Exe"
+        ExternalConsole = "True"
+        CompilerArgs = ""
+        LinkerArgs = ""/>
+
+      <Files>
+        <File name = "main.cpp" AddStandardHeader="True"><![CDATA[#include <iostream>
+using namespace std;
+
+int main (int argc, char *argv[])
+{
+  cout << "Hello world!" << endl;
+
+  return 0;
+}
+]]></File>
+        <File name = "CMakeLists.txt"><![CDATA[cmake_minimum_required (VERSION 3.0)
+project (${ProjectName} CXX)
+
+add_executable (${ProjectName} main.cpp)
+include_directories ("${PROJECT_SOURCE_DIR}")]]></File>
+      </Files>
+    </Project>
+  </Combine>
+</Template>
