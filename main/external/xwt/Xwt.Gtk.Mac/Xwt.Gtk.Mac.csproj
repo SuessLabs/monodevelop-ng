@@ -89,7 +89,7 @@
       <Name>Xwt</Name>
     </ProjectReference>
     <ProjectReference Include="..\Xwt.Gtk2\Xwt.Gtk2.csproj">
-      <Project>{F2DE3BAD-78D5-4470-96F3-7FACB7391408}</Project>
+      <Project>{FED3E127-B64A-4E57-8D2A-C8817C5D593A}</Project>
       <Name>Xwt.Gtk2</Name>
     </ProjectReference>
   </ItemGroup>
