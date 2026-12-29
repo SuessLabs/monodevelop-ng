@@ -6,16 +6,54 @@ Please note, Ubuntu 20.04 LTS is the perferred environment for buiding from sour
 
 ## Bulding Environment Requirements
 
-### Windows
+### Windows Build
 
 1. Install .NET Framework 4.8
 2. Run, `./main/winbuild.bat`
 
-### Creating the Installer
+## Building Release Packages
 
-See, setup's [README.md](setup/WixSetup/README.md) for more info.
+Start from a clean checkout. Set the four-part `Version`, active `Label` and preview
+flags in [version.config](version.config) before building. Use separate checkouts
+for Windows and Linux because both write to `main/build`.
 
-* Windows: `dotnet build setup/WixSetup/WixSetup.wixproj -c Release`
+### Windows Release
+
+Use 64-bit PowerShell 7.2 or later from the repository root. Windows PowerShell
+5.1 forwards the command to `pwsh.exe` if installed. The script finds Visual Studio
+MSBuild on PATH or through `vswhere.exe`.
+
+```pwsh
+.\scripts\Build-Release.ps1
+
+## NOTE - Repackage without recompiling IDE
+.\scripts\Build-Release.ps1 -PackageOnly
+```
+
+### Linux Release
+
+```sh
+# Install build dependencies once, as root
+bash setup/Linux/install-build-deps.sh
+
+# Build and package
+bash scripts/build-release.sh
+
+## NOTE - Repackage without recompiling IDE
+bash scripts/build-release.sh --package-only
+```
+
+### Notes
+
+* [Windows x64 MSI prerequisites and signing](setup/WixSetup/README.md)
+* [Linux amd64 Debian package and AppImage](setup/Linux/README.md) — run `bash scripts/build-release.sh`.
+
+[Release packages](.github/workflows/release.yml) can be run manually to build and
+upload workflow artifacts without creating a release. Pushing a tag matching the
+configured version, such as `v9.0.1.15`, builds both platforms and creates a **draft**
+GitHub release after checking the package hashes. The hosted MSI is unsigned.
+Review the draft before publishing. If replacing an asset with a signed file,
+regenerate and replace the checksum manifest as well.
 
 ## Windows warning checks
 
