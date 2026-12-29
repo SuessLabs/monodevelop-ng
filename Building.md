@@ -21,18 +21,19 @@ See, setup's [README.md](setup/WixSetup/README.md) for more info.
 
 The [Windows warning workflow](.github/workflows/windows-warnings.yml) rebuilds `Debug | Any CPU` and `Release | Any CPU` with Visual Studio MSBuild. It publishes a text log and a binary log for each rebuild and NuGet restore. The CI rebuild skips installation of native GTK because it checks compilation.
 
-* First-party build diagnostics from the solution and its projects under `main` are checked against the respective [Debug](scripts/warning-baselines/debug.json) and [Release](scripts/warning-baselines/release.json) baselines. Each entry tracks a code, project, source file, message hash, and occurrence count. Line numbers and randomized WPF project suffixes are excluded from the identity. Warnings from vendored projects under `main/external` and repeated NuGet advisories appear in the build logs and warning totals.
-* The separate [NuGet audit baseline](scripts/warning-baselines/restore.json) tracks distinct package and advisory URL pairs. Restore audits direct and transitive NuGet dependencies for both configurations. A new advisory or an unavailable advisory feed fails the check. The F# Paket restore runs separately to prepare build inputs.
+* Each job builds the first parent of the checked-out commit in a separate worktree. For a pull request merge this is the target branch revision. A push or manual run compares against the previous commit on the first-parent history.
+* The checker compares first-party warning counts in memory by code, project, source file and message. Moving a line or changing a temporary WPF project suffix does not count as a new warning. Vendored projects under `main/external` remain visible in the logs.
+* The current revision must have zero NuGet advisories, including transitive dependencies. An unavailable audit feed also fails the check. No JSON baselines are required.
 
-To check existing logs locally, use PowerShell 7.2 or later and full MSBuild text logs with `Verbosity=normal` and the summary enabled.
+To compare two successful builds locally, use PowerShell 7.2 or later and English MSBuild text logs with normal verbosity and summaries enabled. Supply the original checkout paths if the logs came from separate directories.
 
 ```powershell
-./scripts/Check-WindowsWarnings.ps1 Debug path/to/debug-build.log
-./scripts/Check-WindowsWarnings.ps1 Release path/to/release-build.log
-./scripts/Check-WindowsWarnings.ps1 Restore path/to/restore.log
+./scripts/Check-WindowsWarnings.ps1 Debug current/debug.log -BaseLogPath base/debug.log -BaseRepoRoot C:/src/base
+./scripts/Check-WindowsWarnings.ps1 Release current/release.log -BaseLogPath base/release.log -BaseRepoRoot C:/src/base
+./scripts/Check-WindowsWarnings.ps1 Restore current/restore.log
 ```
 
-Use `-RepoRoot` and `-NuGetRoot` if the logs came from a different checkout or package cache. After fixing warnings, rerun the corresponding build or restore and review the baseline diff produced by adding `-Update`. To update the shared restore baseline, pass both configuration logs as `-LogPath @('debug-restore.log', 'release-restore.log')`. Compiler upgrades or newly published advisories can produce new diagnostics even when application code is unchanged.
+Use `-RepoRoot` for the current checkout and `-NuGetRoot` for a custom package cache. The current checkout defaults to this repository.
 
 ## OLD Build Environment Requirements
 

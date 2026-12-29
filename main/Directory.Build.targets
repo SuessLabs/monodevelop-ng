@@ -17,6 +17,8 @@
     <AllowedReferenceRelatedFileExtensions>.pdb;.xml;.dll.config;.exe.config</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
 
+  <Import Project="msbuild\WindowsMonoReferences.targets" Condition="'$(OS)' == 'Windows_NT'" />
+
   <Target Name="FixWindowsAccessibilityReference"
     AfterTargets="ResolveAssemblyReference"
     BeforeTargets="CoreCompile;FindReferenceAssembliesForReferences"

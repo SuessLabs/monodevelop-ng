@@ -1,0 +1,25 @@
+<Project>
+  <!-- Windows runners do not have the Mono assemblies installed in the GAC. -->
+  <ItemGroup Condition="'$(HaveGtkSharp)' == 'true' Or '$(MSBuildProjectName)' == 'Mono.Addins.GuiGtk3'">
+    <Reference Remove="Mono.Posix;Mono.Posix, Version=2.0.0.0, Culture=neutral, PublicKeyToken=0738eb9f132ed756" />
+    <PackageReference Include="Mono.Posix-4.5" Version="4.5.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'MonoDevelop.Core'">
+    <IncludeCopyLocal Include="Mono.Posix.dll" />
+    <!-- Use the CLR's assembly-name subdirectory so projects referencing Core
+         do not inherit monodoc's obsolete SharpZipLib reference from bin. -->
+    <Content Include="$(MSBuildThisFileDirectory)..\external\macdoc\lib\monodoc.dll">
+      <Link>monodoc\monodoc.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <!-- F# declares monodoc after importing Microsoft.Common.targets. -->
+  <Target Name="ResolveWindowsMonodoc" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Condition="'%(Reference.Identity)' == 'monodoc, Version=1.0.0.0, Culture=neutral, PublicKeyToken=0738eb9f132ed756'">
+        <HintPath>$(MSBuildThisFileDirectory)..\external\macdoc\lib\monodoc.dll</HintPath>
+        <Private>false</Private>
+      </Reference>
+    </ItemGroup>
+  </Target>
+</Project>

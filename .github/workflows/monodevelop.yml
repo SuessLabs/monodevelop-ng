@@ -3,12 +3,12 @@ name: CI
 on:
   push:
     branches:
-      - '*'
+      - '**'
     paths-ignore:
       - '**.md' 
   pull_request:
     branches:
-      - '*'
+      - '**'
       
   workflow_dispatch:
 
@@ -56,13 +56,13 @@ jobs:
         mono -V
         msbuild -version
         dotnet --info
-        git config --global --add safe.directory /__w/dotdevelop/dotdevelop
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
     # Checkout, configure and build
-    - uses: actions/checkout@v3
-      with:
-        submodules: true
+    - uses: actions/checkout@v4
     - name: Checkout configure and build
+      env:
+        UseSdkPackageDownloads: 'true'
       run: |
         ./configure --profile=gnome
         make

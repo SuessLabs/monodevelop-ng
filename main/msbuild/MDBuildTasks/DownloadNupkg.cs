@@ -40,6 +40,8 @@ namespace MDBuildTasks
     [Required]
     public string PackagesConfigFile { get; set; }
 
+    public string PackageSource { get; set; }
+
     protected override string ToolName => "nuget";
 
     protected override string GenerateFullPathToTool () => ToolExe;
@@ -73,8 +75,10 @@ namespace MDBuildTasks
       Append ("-PackagesDirectory");
       AppendQuoted (PackagesDirectory);
 
-      //Append ("-PackageSaveMode");
-      //Append ("nuspec;nupkg");
+      if (!string.IsNullOrEmpty (PackageSource)) {
+        Append ("-Source");
+        AppendQuoted (PackageSource);
+      }
 
       return builder.ToString ();
     }

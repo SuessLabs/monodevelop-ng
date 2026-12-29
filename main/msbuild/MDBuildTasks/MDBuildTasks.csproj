@@ -16,7 +16,8 @@
     <Move Condition="Exists('$(TargetPath)')" SourceFiles="$(TargetPath)" DestinationFiles="$(TargetPath).$([System.Guid]::NewGuid()).old" />
   </Target>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Build.Tasks.Core" Version="17.8.3" />
+    <PackageReference Include="Microsoft.Build.Tasks.Core" Version="17.8.43" />
+    <PackageReference Include="Microsoft.IO.Redist" Version="6.0.1" />
     <PackageReference Include="System.IO.Compression" Version="4.0.0.0" />
   </ItemGroup>
   <ItemGroup>
