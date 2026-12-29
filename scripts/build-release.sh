@@ -2,6 +2,57 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $(uname -sm) == 'Linux x86_64' ]] || { echo 'Build on x86-64 Linux.' >&2; exit 1; }
+
+if [[ $(. /etc/os-release; echo "$ID:$VERSION_ID") == ubuntu:26.04 ]]; then
+  if ! command -v podman >/dev/null; then
+    echo 'Ubuntu 26.04 requires Podman. Run sudo bash setup/Linux/install-build-deps.sh first.' >&2
+    exit 1
+  fi
+
+  if (( EUID == 0 )); then
+    echo 'Run bash scripts/build-release.sh without sudo.' >&2
+    exit 1
+  fi
+
+  image=localhost/monodevelop-build:focal
+  podman build -t "$image" -f setup/Linux/Containerfile setup/Linux
+
+  if [[ $PWD == /mnt/[a-z]/* ]]; then
+    # Keep Windows binaries and permissions out of the Linux build.
+    key=$(printf '%s' "$PWD" | sha256sum)
+    cache="${XDG_CACHE_HOME:-$HOME/.cache}/monodevelop-ng/${key:0:20}"
+
+    mkdir -p "$cache" artifacts/linux
+    exec 9>"$cache/build.lock"
+    flock -n 9 || { echo 'A Linux build is already running for this checkout.' >&2; exit 1; }
+
+    if [[ ${1-} == --package-only ]]; then
+      [[ -f $cache/ready ]] || { echo 'Run a full Linux build first.' >&2; exit 1; }
+    else
+      echo 'Preparing isolated Linux build from the Windows working tree...'
+      rm -f "$cache/ready"
+      # This directory is exclusively a disposable build cache.
+      rm -rf -- "$cache/src"
+
+      git clone --quiet --no-hardlinks --no-checkout . "$cache/src"
+      git -C "$cache/src" -c core.autocrlf=false checkout -q HEAD
+      git -c core.filemode=false diff --binary --no-ext-diff HEAD -- > "$cache/changes.patch"
+
+      if [[ -s $cache/changes.patch ]]; then
+        git -C "$cache/src" apply --whitespace=nowarn "$cache/changes.patch"
+      fi
+      git ls-files --others --exclude-standard -z -- . ':!artifacts' ':!main/build' |
+        tar --null -T - -cf - | tar -C "$cache/src" -xf -
+    fi
+
+    podman run --rm -v "$cache/src:/src" -w /src "$image" bash scripts/build-release.sh "$@"
+    cp "$cache/src/artifacts/linux/"{*.deb,*.AppImage,SHA256SUMS.txt} artifacts/linux/
+    touch "$cache/ready"
+    exit 0
+  fi
+  exec podman run --rm -v "$PWD:/src" -w /src "$image" bash scripts/build-release.sh "$@"
+fi
+
 version=$(sed -n 's/^Version=//p' version.config | tr -d '\r')
 [[ $version =~ ^[0-9]+(\.[0-9]+){3}$ ]] || { echo 'Expected a four-part Version in version.config' >&2; exit 1; }
 root=$PWD
