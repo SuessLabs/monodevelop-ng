@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+#Requires -Version 5.1
 [CmdletBinding()]
 param(
   [switch] $PackageOnly,
@@ -8,6 +8,14 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion -lt [version]'7.2') {
+  $pwsh = (Get-Command pwsh.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+  if (!$pwsh -or $PSVersionTable.PSEdition -eq 'Core') {
+    throw 'Install 64-bit PowerShell 7.2 or later and make sure pwsh.exe is on PATH.'
+  }
+  & $pwsh -NoProfile -File $PSCommandPath @PSBoundParameters
+  exit $LASTEXITCODE
+}
 if (!$IsWindows -or ![Environment]::Is64BitProcess) { throw 'Use x64 PowerShell on Windows.' }
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
@@ -35,7 +43,7 @@ try {
   }
 
   # An administrative image extracts the cabinet without registering the product.
-  $image = [IO.Directory]::CreateTempSubdirectory('md-msi-')
+  $image = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "md-msi-$([guid]::NewGuid())")
   try {
     $argsList = "/a `"$msi`" /qn TARGETDIR=`"$($image.FullName)`" /L*v `"$out/extract.log`""
     $process = Start-Process msiexec.exe -WindowStyle Hidden -ArgumentList $argsList -Wait -PassThru

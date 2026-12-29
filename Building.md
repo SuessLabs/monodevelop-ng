@@ -19,6 +19,10 @@ for Windows and Linux because both write to `main/build`.
 
 ### Windows Release
 
+Use 64-bit PowerShell 7.2 or later from the repository root. Windows PowerShell
+5.1 forwards the command to `pwsh.exe` if installed. The script finds Visual Studio
+MSBuild on PATH or through `vswhere.exe`.
+
 ```pwsh
 .\scripts\Build-Release.ps1
 
@@ -41,7 +45,7 @@ bash scripts/build-release.sh --package-only
 
 ### Notes
 
-* [Windows x64 MSI](setup/WixSetup/README.md) — run `./scripts/Build-Release.ps1` in Developer PowerShell.
+* [Windows x64 MSI prerequisites and signing](setup/WixSetup/README.md)
 * [Linux amd64 Debian package and AppImage](setup/Linux/README.md) — run `bash scripts/build-release.sh`.
 
 [Release packages](.github/workflows/release.yml) can be run manually to build and

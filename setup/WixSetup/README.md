@@ -1,8 +1,10 @@
 # Windows release installer
 
-From a **clean Windows checkout**, open a 64-bit Visual Studio Developer PowerShell with
-PowerShell 7.2 or later, Visual Studio MSBuild, the .NET Framework 4.7.2 targeting pack,
-F# build support, and a .NET SDK on PATH. From the repository root run
+Use a **clean Windows checkout** with 64-bit PowerShell 7.2 or later, Visual Studio
+MSBuild, the .NET Framework 4.7.2 targeting pack, F# build support and a .NET SDK
+on PATH. Windows PowerShell 5.1 forwards to `pwsh.exe`. The script uses MSBuild
+on PATH first, then checks Visual Studio installations using `vswhere.exe`.
+From the repository root run
 
 ```powershell
 ./scripts/Build-Release.ps1
