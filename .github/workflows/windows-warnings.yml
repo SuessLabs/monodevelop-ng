@@ -1,0 +1,81 @@
+name: Windows warning checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-warnings:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    name: ${{ matrix.configuration }} Any CPU warnings
+    env:
+      BUILD_CONFIGURATION: ${{ matrix.configuration }}
+      DOTNET_CLI_UI_LANGUAGE: en-US
+      VSLANG: '1033'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Test the warning checker
+        shell: pwsh
+        run: ./scripts/Test-WindowsWarnings.ps1
+
+      - name: Restore and audit NuGet dependencies
+        id: restore
+        shell: pwsh
+        run: |
+          $logs = Join-Path $env:RUNNER_TEMP 'windows-warnings'
+          New-Item -ItemType Directory -Force $logs | Out-Null
+          msbuild main/MonoDevelop.sln /nologo /t:Restore /m:1 /nr:false `
+            "/p:Configuration=$env:BUILD_CONFIGURATION" '/p:Platform=Any CPU' `
+            /p:RestorePackagesConfig=true /p:RestoreForceEvaluate=true `
+            /p:NuGetAudit=true /p:NuGetAuditMode=all /p:NuGetAuditLevel=low `
+            '/clp:ErrorsOnly;Summary' "/flp:LogFile=$logs/restore.log;Verbosity=normal" `
+            "/bl:$logs/restore.binlog;ProjectImports=None"
+          exit $LASTEXITCODE
+
+      - name: Restore F# Paket dependencies
+        shell: pwsh
+        working-directory: main/external/fsharpbinding
+        run: ./.paket/paket.exe restore
+
+      - name: Rebuild solution
+        id: rebuild
+        shell: pwsh
+        run: |
+          $logs = Join-Path $env:RUNNER_TEMP 'windows-warnings'
+          msbuild main/MonoDevelop.sln /nologo /t:Rebuild /m:1 /nr:false `
+            "/p:Configuration=$env:BUILD_CONFIGURATION" '/p:Platform=Any CPU' `
+            /p:UseSharedCompilation=false /p:RestorePackages=false /p:SkipGtkInstall=true `
+            '/clp:ErrorsOnly;Summary' "/flp:LogFile=$logs/build.log;Verbosity=normal" `
+            "/bl:$logs/build.binlog;ProjectImports=None"
+          exit $LASTEXITCODE
+
+      - name: Check new build warnings
+        if: ${{ !cancelled() && steps.rebuild.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/Check-WindowsWarnings.ps1 $env:BUILD_CONFIGURATION "$env:RUNNER_TEMP/windows-warnings/build.log"
+
+      - name: Check new NuGet advisories
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/Check-WindowsWarnings.ps1 Restore "$env:RUNNER_TEMP/windows-warnings/restore.log"
+
+      - name: Upload build and restore logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-warnings-${{ matrix.configuration }}
+          path: ${{ runner.temp }}/windows-warnings/
