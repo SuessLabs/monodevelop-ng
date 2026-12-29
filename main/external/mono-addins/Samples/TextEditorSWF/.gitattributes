@@ -1,4 +1,0 @@
-# Preserve the upstream CRLF blobs for these sample projects.
-DateAddin/DateAddin.csproj -crlf
-SnippetsAddin/SnippetsAddin.csproj -crlf
-TextEditorSWF/TextEditorSWF.csproj -crlf
