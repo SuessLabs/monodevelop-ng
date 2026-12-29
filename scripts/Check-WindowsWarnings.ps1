@@ -102,23 +102,28 @@ $totals = @{}
 $current = @{}
 $details = @{}
 $unavailable = [Collections.Generic.HashSet[string]]::new()
+
 foreach ($path in $LogPath) {
   foreach ($warning in (Read-WarningLog $path)) {
     $code = $warning.Code
     $message = $warning.Message
     $totals[$code]++
+
     if ($Mode -eq 'Restore') {
       if ($code -in 'NU1900', 'NU1905') {
         [void] $unavailable.Add("$($code): $message")
       }
+
       if ($code -notin $advisoryCodes) {
         continue
       }
+
       $package = [regex]::Match($message, "\bPackage '([^']+)'", 'IgnoreCase')
       $advisory = [regex]::Match($message, 'https?://[^\s,\]\)]+', 'IgnoreCase')
       if (-not ($package.Success -and $advisory.Success)) {
         throw "Cannot identify the NuGet advisory in $($code): $message"
       }
+
       $key = "$($package.Groups[1].Value.ToLowerInvariant()) | $($advisory.Value.TrimEnd('.').ToLowerInvariant())"
       $message = "$($code): $message"
       $code = 'Advisories'
@@ -127,17 +132,21 @@ foreach ($path in $LogPath) {
       if ($code -in $advisoryCodes) {
         continue
       }
+
       $projectPath = if ($warning.Project) { $warning.Project } else { $warning.Source }
       $project = Get-PathKey (Remove-MachinePaths $projectPath)
       # WPF's temporary compile project has a random suffix on each rebuild.
       $project = $project -replace '_[a-z0-9]{8}_wpftmp(?=\.csproj$)', ''
+
       if (-not $project.StartsWith('main/') -or $project.StartsWith('main/external/')) {
         continue
       }
+
       $origin = Remove-MachinePaths $warning.Source
       if ($origin -match '^(?:[a-z]:/|/)') {
         $origin = $origin.Split('/')[-1]
       }
+
       $origin = Get-PathKey $origin
       $message = Remove-MachinePaths $message
       $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($message))
@@ -180,13 +189,16 @@ if ($Update) {
     $orderedBaseline[$code] = [ordered] @{}
     $keys = [string[]] @($current[$code].Keys)
     [Array]::Sort($keys, [StringComparer]::Ordinal)
+
     foreach ($key in $keys) {
       $orderedBaseline[$code][$key] = $current[$code][$key]
     }
   }
+
   $json = ConvertTo-Json -InputObject $orderedBaseline -Depth 3
   [void] (New-Item -ItemType Directory -Force -Path $BaselineDirectory)
-  $json = ($json -replace '\r?\n', "`r`n") + "`r`n"
+
+  $json = ($json -replace '\r?\n', "`n") + "`n"
   Set-Content -LiteralPath $baselinePath -Value $json -Encoding utf8NoBOM -NoNewline
   exit 0
 }

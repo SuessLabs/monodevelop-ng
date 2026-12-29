@@ -49,7 +49,10 @@ jobs:
       - name: Restore F# Paket dependencies
         shell: pwsh
         working-directory: main/external/fsharpbinding
-        run: ./.paket/paket.exe restore
+        run: |
+          ./.paket/paket.bootstrapper.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./.paket/paket.exe restore
 
       - name: Rebuild solution
         id: rebuild
