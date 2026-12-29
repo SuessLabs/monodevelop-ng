@@ -13,9 +13,29 @@ Please note, Ubuntu 20.04 LTS is the perferred environment for buiding from sour
 
 ## Building Release Packages
 
-Start from a clean checkout. Set the four-part `Version`, active `Label` and preview
-flags in [version.config](version.config) before building. Use separate checkouts
-for Windows and Linux because both write to `main/build`.
+Start from a clean checkout. Set the four-part `Version` (_Major.Minor.Build.Revision_), active `Label` and preview
+flags in [version.config](version.config) before building. Ubuntu 26.04 on WSL
+automatically isolates Linux builds launched from Windows paths under `/mnt/c`.
+
+### Sample `version.config` - Full Release
+
+```ini
+Version=9.0.1.15
+Label=9.0.1.15
+CompatVersion=8.0
+IsPreview=false
+IsMajorPreview=false
+```
+
+### Sample `version.config` - Preview Release
+
+```ini
+Version=9.0.1.15
+;Label=9.0.1.15 Preview
+CompatVersion=8.0
+IsPreview=false
+IsMajorPreview=false
+```
 
 ### Windows Release
 
